@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Домашні справи</title>
+<meta name="theme-color" content="#2f6f5e">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800;900&display=swap">
+<style>
+/* Layout: one column, profile header, cards of chores — a family fridge chart on a phone */
+:root{
+  --bg:#f3f6f2; --card:#ffffff; --fg:#1d2a26; --muted:#5f6f69; --line:#dde5e0;
+  --accent:#2f6f5e; --accent-soft:#dcefe7; --sun:#f2a93b; --sun-soft:#fdf0db;
+  --done:#2f8f5b; --warn:#c2621f;
+  --font:"Nunito",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#121916; --card:#1b2420; --fg:#e8efeb; --muted:#9aaba4; --line:#2c3833;
+  --accent:#6cc3a6; --accent-soft:#1f3a31; --sun:#f5b955; --sun-soft:#3a2f1c;
+  --done:#5fcf8f; --warn:#f0964f; color-scheme:dark;
+}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:17px;line-height:1.4;
+  padding:env(safe-area-inset-top,0px) max(16px,env(safe-area-inset-right,0px)) calc(32px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));}
+[hidden]{display:none!important}
+.wrap{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:16px;padding-top:16px}
+h1,h2,h3{margin:0;text-wrap:balance}
+h1{font-size:1.6rem;font-weight:900}
+h2{font-size:1.15rem;font-weight:800}
+.muted{color:var(--muted)}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px}
+
+/* profile picker */
+.kids{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.kid{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:20px 12px;display:flex;flex-direction:column;align-items:center;gap:6px;font-weight:800;font-size:1.1rem}
+.kid .ava{font-size:2.6rem;line-height:1}
+.kid small{font-weight:600;color:var(--muted);font-size:.85rem}
+
+.top{display:flex;align-items:center;gap:12px}
+.top .ava{font-size:2.2rem}
+.top .grow{flex:1;min-width:0}
+.ghost{background:none;border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-weight:700;font-size:.9rem}
+
+/* status banner */
+.status{border-radius:18px;padding:16px;display:flex;gap:12px;align-items:center;font-weight:800}
+.status.on{background:var(--accent-soft);color:var(--accent)}
+.status.off{background:var(--sun-soft);color:var(--warn)}
+.status .big{font-size:2rem}
+.status small{display:block;font-weight:600;color:var(--muted)}
+
+/* chores */
+.list{display:flex;flex-direction:column;gap:8px}
+.chore{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--bg);border:2px solid transparent;border-radius:14px;padding:12px}
+.chore .em{font-size:1.5rem;width:2rem;text-align:center}
+.chore .t{flex:1;font-weight:700}
+.chore .t small{display:block;font-weight:600;color:var(--muted);font-size:.8rem}
+.chore .box{width:30px;height:30px;border-radius:9px;border:2px solid var(--line);display:grid;place-items:center;font-weight:900;flex:none;background:var(--card)}
+.chore.done{border-color:var(--done)}
+.chore.done .box{background:var(--done);border-color:var(--done);color:#fff}
+.chore.joker .box{background:var(--sun);border-color:var(--sun);color:#fff}
+.chore.done .t{text-decoration:line-through;text-decoration-thickness:2px;opacity:.7}
+
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pill{background:var(--accent-soft);color:var(--accent);border-radius:999px;padding:4px 10px;font-weight:800;font-size:.85rem}
+.pill.sun{background:var(--sun-soft);color:var(--warn)}
+
+/* extras */
+.extras{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.extra{background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:2px;text-align:left}
+.extra b{font-size:.95rem}
+.extra span{color:var(--accent);font-weight:900}
+.log{display:flex;flex-direction:column;gap:4px;font-size:.9rem}
+.log div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dashed var(--line);padding:4px 0}
+.log button{background:none;border:none;color:var(--warn);font-weight:800;padding:0 4px}
+
+/* week dots */
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center;font-size:.75rem;font-weight:700;color:var(--muted)}
+.dot{aspect-ratio:1;max-width:100%;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:1rem;color:var(--fg)}
+.dot.full{background:var(--done);border-color:var(--done);color:#fff}
+.dot.today{border-color:var(--accent);border-width:3px}
+
+.money{display:grid;grid-template-columns:1fr auto;gap:4px 12px;font-variant-numeric:tabular-nums}
+.money .sum{font-weight:900;font-size:1.3rem;color:var(--accent)}
+
+/* little one */
+.stickers{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.stk{background:var(--bg);border:3px solid var(--line);border-radius:22px;padding:18px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;font-weight:800}
+.stk .em{font-size:3rem;line-height:1}
+.stk .stars{font-size:1.3rem;min-height:1.6rem;letter-spacing:2px}
+
+/* parent */
+.form{display:grid;grid-template-columns:1fr auto;gap:10px 12px;align-items:center}
+.form input{font:inherit;width:7.5rem;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
+.form input.wide{width:100%}
+.primary{background:var(--accent);color:#fff;border:none;border-radius:12px;padding:12px 16px;font-weight:800}
+.danger{background:none;border:1px solid var(--warn);color:var(--warn);border-radius:12px;padding:10px 14px;font-weight:800}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:center;padding:16px;z-index:20}
+.overlay .card{width:100%;max-width:360px}
+.pin{font:inherit;font-size:1.6rem;letter-spacing:.5em;text-align:center;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--fg);width:100%}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:800;z-index:30}
+@media (prefers-reduced-motion:no-preference){.chore,.stk,.extra{transition:transform .1s}.chore:active,.stk:active,.extra:active{transform:scale(.97)}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+"use strict";
+/* ================= НАЛАШТУВАННЯ СПРАВ (можна редагувати) ================= */
+const KIDS = {
+  big:   { ava:"👧", age:12, defaultName:"Старша" },
+  mid:   { ava:"🧒", age:9,  defaultName:"Середня" },
+  small: { ava:"👶", age:3,  defaultName:"Мала" }
+};
+// rot:true — справа, що чергується щотижня (посуд ↔ стіл)
+const DAILY = {
+  big: [
+    {id:"bed",  em:"🛏️", t:"Застелити ліжко"},
+    {id:"room", em:"🧹", t:"Порядок у кімнаті"},
+    {id:"rot",  rot:true},
+    {id:"trash",em:"🗑️", t:"Винести сміття"},
+    {id:"bag",  em:"🎒", t:"Рюкзак і одяг на завтра"}
+  ],
+  mid: [
+    {id:"bed",  em:"🛏️", t:"Застелити ліжко"},
+    {id:"toys", em:"🧸", t:"Речі та іграшки на місці"},
+    {id:"rot",  rot:true},
+    {id:"pets", em:"🪴", t:"Тварини або квіти"},
+    {id:"bag",  em:"🎒", t:"Рюкзак і одяг на завтра"}
+  ]
+};
+const ROT = {
+  dishes:{em:"🍽️", t:"Помити посуд"},
+  table: {em:"🥄", t:"Накрити і прибрати стіл"}
+};
+const EXTRAS = [
+  {id:"vac",   em:"🌀", t:"Пропилососити кімнату", p:3},
+  {id:"dust",  em:"🪶", t:"Пил у вітальні", p:2},
+  {id:"laund", em:"👕", t:"Скласти і рознести білизну", p:3},
+  {id:"cook",  em:"🍳", t:"Допомогти з готуванням", p:4},
+  {id:"trash2",em:"🗑️", t:"Сміття поза чергою", p:1},
+  {id:"play",  em:"🧩", t:"Гратися з малою 30 хв", p:3},
+  {id:"bath",  em:"🛁", t:"Прибрати у ванній", p:5}
+];
+const SMALL = [
+  {id:"toys",  em:"🧸", t:"Іграшки в коробку"},
+  {id:"plate", em:"🍽️", t:"Тарілку до раковини"},
+  {id:"clothes",em:"🧦",t:"Одяг у кошик"},
+  {id:"help",  em:"🤝", t:"Допомогла старшим"}
+];
+const PERFECT_BONUS = 5;
+const DEFAULTS = {
+  pin:"0000", rate:5, currency:"грн", deadline:"19:00",
+  screen:{ big:{wd:1.5, we:3}, mid:{wd:1, we:2} },
+  names:{}
+};
+
+/* ================= ЗБЕРІГАННЯ ================= */
+const KEY = "domashni-spravy-v1";
+function load(){
+  let s=null; try{ s=JSON.parse(localStorage.getItem(KEY)); }catch(e){}
+  s = s || {};
+  s.settings = Object.assign({}, DEFAULTS, s.settings||{});
+  s.settings.screen = Object.assign({}, DEFAULTS.screen, s.settings.screen||{});
+  s.days = s.days||{}; s.extras = s.extras||[]; s.jokers = s.jokers||{}; s.paid = s.paid||{}; s.stickers = s.stickers||{};
+  return s;
+}
+let S = load();
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){ toast("Не вдалося зберегти"); } }
+
+/* ================= ДАТИ ================= */
+const pad = n => String(n).padStart(2,"0");
+const dkey = d => d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const today = () => new Date();
+function monday(d){ const m=new Date(d.getFullYear(),d.getMonth(),d.getDate()); m.setDate(m.getDate()-((m.getDay()+6)%7)); return m; }
+function weekDays(d){ const m=monday(d); return [...Array(7)].map((_,i)=>{const x=new Date(m); x.setDate(m.getDate()+i); return x;}); }
+const wkey = d => dkey(monday(d));
+function weekIndex(d){ const m=monday(d); return Math.round(Date.UTC(m.getFullYear(),m.getMonth(),m.getDate())/864e5/7); }
+const isWeekend = d => d.getDay()===0 || d.getDay()===6;
+const DOW = ["Пн","Вт","Ср","Чт","Пт","Сб","Нд"];
+
+/* ================= ЛОГІКА ================= */
+const name = k => S.settings.names[k] || KIDS[k].defaultName;
+// тиждень А (парний): старша — посуд, середня — стіл; тиждень Б навпаки
+function rotFor(kid, d){ const even = weekIndex(d)%2===0; const dishes = (kid==="big") === even; return dishes ? ROT.dishes : ROT.table; }
+function chores(kid, d){ return DAILY[kid].map(c => c.rot ? Object.assign({id:"rot",rotLabel:true}, rotFor(kid,d)) : c); }
+const dayState = (kid, d) => ((S.days[dkey(d)]||{})[kid]) || {};
+function dayComplete(kid, d){ const st=dayState(kid,d); return chores(kid,d).every(c=>st[c.id]); }
+function jokerUsed(kid, d){ return (S.jokers[wkey(d)]||{})[kid]; }
+function weekExtras(kid, d){ const w=wkey(d); return S.extras.filter(e=>e.kid===kid && e.w===w); }
+function weekSummary(kid, d){
+  const days = weekDays(d);
+  const full = days.filter(x=>dayComplete(kid,x)).length;
+  const pts = weekExtras(kid,d).reduce((a,e)=>a+e.p,0);
+  const bonus = full===7 ? PERFECT_BONUS : 0;
+  return {full, pts, bonus, total:pts+bonus, money:(pts+bonus)*S.settings.rate};
+}
+function hours(h){ const n=Number(h); return (Number.isInteger(n)? n : String(n).replace(".",",")) + " год"; }
+
+/* ================= ВІДОБРАЖЕННЯ ================= */
+const app = document.getElementById("app");
+let view = {screen:"home", kid:null};
+function el(tag, attrs={}, ...kids){
+  const e=document.createElement(tag);
+  for(const [k,v] of Object.entries(attrs)){
+    if(k==="class") e.className=v; else if(k.startsWith("on")) e.addEventListener(k.slice(2),v);
+    else if(v!==false && v!=null) e.setAttribute(k,v);
+  }
+  for(const k of kids.flat()){ if(k==null||k===false) continue; e.append(k.nodeType? k : document.createTextNode(String(k))); }
+  return e;
+}
+function toast(msg){ const t=document.getElementById("toast"); t.textContent=msg; t.hidden=false; clearTimeout(toast._t); toast._t=setTimeout(()=>t.hidden=true,1800); }
+function go(screen, kid){ view={screen,kid}; try{ if(kid) localStorage.setItem(KEY+"-last",kid); }catch(e){} render(); window.scrollTo(0,0); }
+
+function render(){
+  app.replaceChildren();
+  if(view.screen==="home") renderHome();
+  else if(view.screen==="kid") view.kid==="small" ? renderSmall() : renderKid(view.kid);
+  else if(view.screen==="parent") renderParent();
+}
+
+function renderHome(){
+  const d=today();
+  app.append(
+    el("div",{class:"top"}, el("div",{class:"grow"}, el("h1",{},"Домашні справи"), el("div",{class:"muted"}, "Хто сьогодні відмічає справи?"))),
+    el("div",{class:"kids"}, Object.keys(KIDS).map(k=>{
+      let sub;
+      if(k==="small"){ const n=Object.values(S.stickers[dkey(d)]||{}).reduce((a,b)=>a+b,0); sub = n? "⭐ ×"+n+" сьогодні" : "Наліпки-зірочки"; }
+      else { const st=dayState(k,d), c=chores(k,d); const n=c.filter(x=>st[x.id]).length; sub = n+" з "+c.length+" сьогодні"; }
+      return el("button",{class:"kid", onclick:()=>go("kid",k)}, el("span",{class:"ava"},KIDS[k].ava), name(k), el("small",{},sub));
+    })),
+    el("button",{class:"ghost", onclick:askPin}, "🔒 Для батьків")
+  );
+}
+
+function header(kid){
+  return el("div",{class:"top"},
+    el("span",{class:"ava"},KIDS[kid].ava),
+    el("div",{class:"grow"}, el("h1",{},name(kid)), el("div",{class:"muted"}, new Date().toLocaleDateString("uk-UA",{weekday:"long",day:"numeric",month:"long"}))),
+    el("button",{class:"ghost", onclick:()=>go("home")}, "← Назад"));
+}
+
+function renderKid(kid){
+  const d=today(), dk=dkey(d), st=dayState(kid,d), list=chores(kid,d);
+  const left=list.filter(c=>!st[c.id]).length;
+  const sc=S.settings.screen[kid], h=isWeekend(d)? sc.we : sc.wd;
+  const status = left===0
+    ? el("div",{class:"status on"}, el("span",{class:"big"},"🎮"), el("div",{}, "Гаджети відкрито: "+hours(h), el("small",{},"Усі щоденні справи виконано. Молодець!")))
+    : el("div",{class:"status off"}, el("span",{class:"big"},"⏳"), el("div",{}, "Ще "+left+" "+plural(left,"справа","справи","справ")+" до гаджетів", el("small",{},"Встигни до "+S.settings.deadline+" — і маєш "+hours(h))));
+
+  function toggle(c){
+    S.days[dk]=S.days[dk]||{}; S.days[dk][kid]=S.days[dk][kid]||{};
+    const cur=S.days[dk][kid][c.id];
+    if(cur==="J"){ toast("Тут використано джокера"); return; }
+    if(cur) delete S.days[dk][kid][c.id]; else S.days[dk][kid][c.id]=1;
+    save(); render();
+    if(!cur && dayComplete(kid,d)) toast("🎉 Все зроблено! Гаджети відкрито");
+  }
+  const usedJ = jokerUsed(kid,d);
+  function useJoker(){
+    const c=list.find(x=>!st[x.id]); if(!c) return;
+    jokerMode = !jokerMode; render();
+  }
+  function applyJoker(c){
+    S.days[dk]=S.days[dk]||{}; S.days[dk][kid]=S.days[dk][kid]||{};
+    S.days[dk][kid][c.id]="J"; S.jokers[wkey(d)]=S.jokers[wkey(d)]||{}; S.jokers[wkey(d)][kid]={date:dk,chore:c.id};
+    jokerMode=false; save(); render(); toast("🃏 Джокер використано");
+  }
+
+  const choresCard = el("div",{class:"card"},
+    el("div",{class:"row"}, el("h2",{style:"flex:1"},"Щоденні справи"), el("span",{class:"pill"}, weekIndex(d)%2===0? "Тиждень А":"Тиждень Б")),
+    jokerMode ? el("div",{class:"pill sun"},"Обери справу, яку пропускаєш сьогодні") : null,
+    el("div",{class:"list"}, list.map(c=>{
+      const v=st[c.id];
+      return el("button",{class:"chore"+(v?" done":"")+(v==="J"?" joker":""), "aria-pressed":v?"true":"false",
+        onclick:()=> jokerMode && !v ? applyJoker(c) : toggle(c)},
+        el("span",{class:"em"},c.em), el("span",{class:"t"}, c.t, c.rotLabel? el("small",{},"черговість цього тижня") : null),
+        el("span",{class:"box"}, v==="J"?"🃏": v?"✓":""));
+    })),
+    usedJ ? el("div",{class:"muted"},"🃏 Джокер цього тижня вже використано")
+          : left>0 ? el("button",{class:"ghost", onclick:useJoker}, jokerMode? "Скасувати" : "🃏 Використати джокера (1 на тиждень)") : null
+  );
+
+  const sum=weekSummary(kid,d);
+  const extrasCard = el("div",{class:"card"},
+    el("h2",{},"Додаткові справи → кишенькові"),
+    el("div",{class:"muted"},"Натисни, коли зробиш. 1 бал = "+S.settings.rate+" "+S.settings.currency),
+    el("div",{class:"extras"}, EXTRAS.map(x=> el("button",{class:"extra", onclick:()=>{
+        S.extras.push({kid, w:wkey(d), date:dk, id:x.id, p:x.p, ts:Date.now()}); save(); render(); toast("+"+x.p+" "+plural(x.p,"бал","бали","балів"));
+      }}, el("b",{}, x.em+" "+x.t), el("span",{},"+"+x.p)))),
+    weekExtras(kid,d).length ? el("div",{class:"log"}, weekExtras(kid,d).slice().reverse().map(e=>{
+      const x=EXTRAS.find(z=>z.id===e.id)||{em:"",t:e.id};
+      const canUndo = e.date===dk;
+      return el("div",{}, el("span",{}, x.em+" "+x.t+" · "+e.date.slice(8)+"."+e.date.slice(5,7)),
+        el("span",{}, "+"+e.p, canUndo? el("button",{"aria-label":"Скасувати", onclick:()=>{S.extras=S.extras.filter(z=>z!==e); save(); render();}},"✕"):null));
+    })) : null
+  );
+
+  const days=weekDays(d);
+  const weekCard = el("div",{class:"card"},
+    el("h2",{},"Мій тиждень"),
+    el("div",{class:"week"}, days.map((x,i)=> el("div",{}, el("div",{class:"dot"+(dayComplete(kid,x)?" full":"")+(dkey(x)===dk?" today":"")}, dayComplete(kid,x)?"✓":""), DOW[i]))),
+    el("div",{class:"muted"}, sum.full===7 ? "⭐ Ідеальний тиждень! +"+PERFECT_BONUS+" балів" : "Ідеальний тиждень (7 з 7) = +"+PERFECT_BONUS+" бонусних балів. Зараз: "+sum.full+" з 7"),
+    el("div",{class:"money"},
+      el("span",{},"Бали за додаткові справи"), el("b",{},sum.pts),
+      el("span",{},"Бонус"), el("b",{},sum.bonus),
+      el("span",{},"До виплати в неділю"), el("span",{class:"sum"}, sum.money+" "+S.settings.currency)),
+    (S.paid[wkey(d)]||{})[kid] ? el("div",{class:"pill"},"✓ Виплачено") : null
+  );
+
+  app.append(header(kid), status, choresCard, extrasCard, weekCard);
+}
+let jokerMode=false;
+
+function renderSmall(){
+  const dk=dkey(today()); S.stickers[dk]=S.stickers[dk]||{};
+  const st=S.stickers[dk];
+  app.append(header("small"),
+    el("div",{class:"muted"},"Натискай на картинку — отримуй зірочку!"),
+    el("div",{class:"stickers"}, SMALL.map(x=> el("button",{class:"stk", onclick:()=>{ st[x.id]=Math.min((st[x.id]||0)+1,5); save(); render(); toast("⭐ Молодчинка!"); }},
+      el("span",{class:"em"},x.em), x.t, el("span",{class:"stars"}, "⭐".repeat(st[x.id]||0))))),
+    Object.keys(st).length ? el("button",{class:"ghost", onclick:()=>{S.stickers[dk]={}; save(); render();}},"Почати день заново") : null
+  );
+}
+
+function plural(n,one,few,many){ const a=n%10,b=n%100; if(a===1&&b!==11) return one; if(a>=2&&a<=4&&(b<12||b>14)) return few; return many; }
+
+/* ================= БАТЬКІВСЬКИЙ РЕЖИМ ================= */
+function askPin(){
+  const inp=el("input",{class:"pin", id:"pin", inputmode:"numeric", maxlength:"8", type:"password", autocomplete:"off"});
+  const msg=el("div",{class:"muted"},"Введіть PIN (спочатку 0000)");
+  const ov=el("div",{class:"overlay", onclick:e=>{ if(e.target===ov) ov.remove(); }},
+    el("form",{class:"card", onsubmit:e=>{ e.preventDefault(); if(inp.value===S.settings.pin){ ov.remove(); go("parent"); } else { msg.textContent="Невірний PIN"; inp.value=""; } }},
+      el("h2",{},"🔒 Для батьків"), msg, inp, el("button",{class:"primary", type:"submit"},"Увійти")));
+  document.body.append(ov); inp.focus();
+}
+
+function renderParent(){
+  const d=today(), w=wkey(d), s=S.settings;
+  const field=(label,id,val,onch,attrs={})=> [el("label",{for:id},label), el("input",Object.assign({id, value:val, onchange:e=>{onch(e.target.value); save(); toast("Збережено");}},attrs))];
+  const summary = el("div",{class:"card"}, el("h2",{},"Підсумок тижня"),
+    ...["big","mid"].map(k=>{ const m=weekSummary(k,d); const paid=(S.paid[w]||{})[k];
+      return el("div",{class:"row"}, el("b",{style:"flex:1"}, KIDS[k].ava+" "+name(k)),
+        el("span",{class:"pill"}, m.full+"/7 днів"), el("span",{class:"pill sun"}, m.total+" б. = "+m.money+" "+s.currency),
+        el("button",{class:paid?"ghost":"primary", onclick:()=>{S.paid[w]=S.paid[w]||{}; S.paid[w][k]=!paid; save(); render();}}, paid?"✓ Виплачено":"Позначити виплату"));
+    }),
+    el("div",{class:"muted"}, "Черговість цього тижня: "+name("big")+" — "+rotFor("big",d).t.toLowerCase()+", "+name("mid")+" — "+rotFor("mid",d).t.toLowerCase()+".")
+  );
+  const settings = el("div",{class:"card"}, el("h2",{},"Налаштування"),
+    el("div",{class:"form"},
+      ...field("Ім'я старшої","n-big",name("big"),v=>s.names.big=v.trim(),{class:"wide"}),
+      ...field("Ім'я середньої","n-mid",name("mid"),v=>s.names.mid=v.trim(),{class:"wide"}),
+      ...field("Ім'я малої","n-small",name("small"),v=>s.names.small=v.trim(),{class:"wide"}),
+      ...field("1 бал = ("+s.currency+")","rate",s.rate,v=>s.rate=Math.max(0,Number(v)||0),{type:"number",min:"0",step:"0.5"}),
+      ...field("Валюта","cur",s.currency,v=>s.currency=v.trim()||"грн"),
+      ...field("Встигнути до","dl",s.deadline,v=>s.deadline=v,{type:"time"}),
+      ...field("Старша: гаджети в будні, год","sb1",s.screen.big.wd,v=>s.screen.big.wd=Number(v)||0,{type:"number",min:"0",step:"0.5"}),
+      ...field("Старша: у вихідні, год","sb2",s.screen.big.we,v=>s.screen.big.we=Number(v)||0,{type:"number",min:"0",step:"0.5"}),
+      ...field("Середня: гаджети в будні, год","sm1",s.screen.mid.wd,v=>s.screen.mid.wd=Number(v)||0,{type:"number",min:"0",step:"0.5"}),
+      ...field("Середня: у вихідні, год","sm2",s.screen.mid.we,v=>s.screen.mid.we=Number(v)||0,{type:"number",min:"0",step:"0.5"}),
+      ...field("Новий PIN","pinset",s.pin,v=>s.pin=v.trim()||"0000",{inputmode:"numeric"})
+    ));
+  const danger = el("div",{class:"card"}, el("h2",{},"Дані"),
+    el("div",{class:"muted"},"Усі відмітки зберігаються лише на цьому пристрої."),
+    el("button",{class:"danger", onclick:function(){ if(this.dataset.sure){ localStorage.removeItem(KEY); S=load(); go("home"); toast("Дані очищено"); } else { this.dataset.sure=1; this.textContent="Натисніть ще раз, щоб підтвердити"; } }},"Очистити всі дані"));
+  app.append(el("div",{class:"top"}, el("div",{class:"grow"}, el("h1",{},"Для батьків")), el("button",{class:"ghost", onclick:()=>go("home")},"← Назад")), summary, settings, danger);
+}
+
+/* ================= СТАРТ ================= */
+render();
+// оновити екран після опівночі / при поверненні в застосунок
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden){ S=load(); render(); } });
+if("serviceWorker" in navigator && location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>
